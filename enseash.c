@@ -27,12 +27,34 @@ int main(void){
         break;
 
     }
-    answer[ans-1]='\0';
+    answer[ans-1]='\0'; 
+    char command[Buffer_size]={'\0'};     //We need to separate the command and the argument
+    char argument[Buffer_size]={'\0'};
+    int i = 0;
+    while (answer[i] != ' ' && answer[i] != '\0') {
+        command[i] = answer[i];
+        i = i + 1;
+    }
+    if (answer[i] == ' ') {
+        i = i + 1;
+    }
+    int j = 0;
+    while (answer[i] != '\0') {
+        argument[j] = answer[i];
+        i = i + 1;
+        j = j + 1;
+    }
+
     clock_gettime(CLOCK_MONOTONIC, &start);
+
     pid_t pid = fork();
     if (pid == 0){
         //Child
-        execlp(answer, answer, (char *)NULL);//to execute the command
+        if (argument[0] == '\0') {
+            execlp(command, command, (char *)NULL);
+        } else {
+            execlp(command, command, argument, (char *)NULL);
+        }//to execute the command
         exit(EXIT_FAILURE);// if the command does not exist
     } else {
         //Parent
