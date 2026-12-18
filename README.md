@@ -30,3 +30,30 @@ J'appelle clock\_gettime avant le fork et après le wait, puis je fais la diffé
 
 Pour tester, j'ai lancé date et j'ai eu 6 ms.
 
+## Question 6
+
+Avant, si on tapait "ls -l", le shell cherchait un programme qui s'appelle "ls -l" et ne le trouvait pas. Je coupe donc la ligne au premier espace : le premier mot va dans command et le reste dans argument.
+
+Ensuite il y a deux cas. S'il n'y a pas d'argument, je fais execlp(command, command, NULL), sinon execlp(command, command, argument, NULL).
+
+## Question 7
+
+Pour les redirections, j'arrête de copier l'argument quand je tombe sur un < ou un >. Je garde le symbole dans typeredirection, je saute les espaces, et le reste de la ligne est le nom du fichier.
+
+La redirection se fait dans l'enfant, juste avant execlp. J'ouvre le fichier avec open, puis dup2 branche la sortie (pour >) ou l'entrée (pour <) sur ce fichier. La commande écrit ou lit comme d'habitude sans savoir que c'est un fichier. Si on le faisait dans le parent, le prompt partirait aussi dans le fichier.
+
+Pour > j'ouvre avec O_WRONLY, O_CREAT et O_TRUNC, pour créer le fichier ou le vider s'il existe déjà. Pour < j'ouvre juste en lecture.
+
+J'ai testé avec ls > filelist.txt puis wc -l < filelist.txt.
+
+## Question 8
+
+Pour le pipe, je traite | comme une redirection : ce qui est après le | (par exemple "wc -l") est coupé une deuxième fois en commande et argument.
+
+Je crée le pipe avec pipe() avant les fork, pour que les deux enfants l'aient. Le premier enfant branche sa sortie sur le pipe avec dup2 et lance la commande de gauche. Le deuxième branche son entrée sur le pipe et lance celle de droite.
+
+Il faut bien fermer les bouts du pipe. wc lit jusqu'à ce que plus personne n'ait le bout écriture ouvert, donc si le parent ou le deuxième enfant le garde, wc attend pour toujours et le shell bloque.
+
+Le parent attend les deux enfants avec waitpid. Le prompt affiche le résultat de la commande de droite, comme bash. J'ai aussi déplacé le calcul du temps et le snprintf après le if/else, pour que le prompt soit mis à jour avec ou sans pipe.
+
+J'ai testé avec ls | wc -l.
